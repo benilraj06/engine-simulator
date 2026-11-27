@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Engine Lab — Car & Bike Engine Simulator</title>
+  <meta name="description" content="Interactive car and motorcycle engine simulator. Explore four-stroke, two-stroke, diesel, V-twin and inline-4 engines with every component explained.">
+  <meta name="theme-color" content="#0d1520">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon.svg" alt="" width="28" height="28">
+      <span>Engine<b>Lab</b></span>
+    </div>
+    <label class="engine-pick">
+      <span class="sr">Engine</span>
+      <select id="engineSelect" aria-label="Choose engine"></select>
+    </label>
+    <div class="top-actions">
+      <button id="soundBtn" class="icon-btn" title="Engine sound" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3z"/><path id="soundWaves" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" opacity=".3"/></svg>
+      </button>
+      <button id="installBtn" class="btn small" hidden>Install app</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="engineCanvas" aria-label="Animated engine cut-away"></canvas>
+        <div class="hud">
+          <canvas id="tach" class="tach"></canvas>
+          <div class="hud-badges">
+            <span id="badgeLimiter" class="badge red" hidden>REV LIMITER</span>
+            <span id="badgeKnock" class="badge orange" hidden>KNOCK!</span>
+            <span id="badgeStalled" class="badge red" hidden>STALLED</span>
+            <span id="badgeOff" class="badge grey" hidden>ENGINE OFF</span>
+            <span id="badgeStarter" class="badge blue" hidden>CRANKING</span>
+          </div>
+        </div>
+        <div id="tooltip" class="tooltip" hidden></div>
+        <div class="legend">
+          <span><i style="background:#4aa3ff"></i>Fresh charge</span>
+          <span><i style="background:#ffb347"></i>Combustion</span>
+          <span><i style="background:#968c82"></i>Exhaust</span>
+        </div>
+      </div>
+      <div class="transport">
+        <button id="playBtn" class="btn icon" title="Play / pause (Space)">❚❚</button>
+        <button id="stepBack" class="btn icon" title="Step back 5° (←)">◀</button>
+        <button id="stepFwd" class="btn icon" title="Step forward 5° (→)">▶</button>
+        <div class="seg" id="speedSeg" role="group" aria-label="Simulation speed">
+          <button data-speed="1" class="on">Real</button>
+          <button data-speed="0.1">1/10</button>
+          <button data-speed="0.02">1/50</button>
+          <button data-speed="0.005">1/200</button>
+        </div>
+        <div class="crank-read"><span id="crankRead">0°</span><small id="strokeRead"></small></div>
+        <label class="focus-pick" id="focusWrap" hidden>
+          <span>View</span>
+          <select id="focusSelect"></select>
+        </label>
+      </div>
+      <div class="quick">
+        <div class="quick-row">
+          <button id="startBtn" class="btn start">Start</button>
+          <div class="slider-block grow">
+            <div class="slider-label"><span id="throttleLabel">Throttle</span><b id="throttleVal">0%</b></div>
+            <input id="throttle" type="range" min="0" max="100" value="0" aria-label="Throttle">
+          </div>
+        </div>
+        <div class="stats" id="quickStats"></div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="controls" class="on">Controls</button>
+        <button role="tab" data-tab="parts">Parts</button>
+        <button role="tab" data-tab="data">Data</button>
+        <button role="tab" data-tab="learn">Learn</button>
+        <button role="tab" data-tab="quiz">Quiz</button>
+      </nav>
+
+      <div class="tab-body" id="tab-controls">
+        <div class="card" id="specCard"></div>
+        <div class="card">
+          <h3>Driving</h3>
+          <div class="slider-block">
+            <div class="slider-label"><span>Load (dyno brake)</span><b id="loadVal">0%</b></div>
+            <input id="load" type="range" min="0" max="100" value="0">
+          </div>
+          <div class="row-toggles">
+            <label class="tog"><input type="checkbox" id="labelsTog" checked><span>Labels</span></label>
+            <label class="tog"><input type="checkbox" id="flowTog" checked><span>Gas flow</span></label>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Ignition</h3>
+          <label class="tog"><input type="checkbox" id="autoAdv" checked><span>Auto advance (ECU map)</span></label>
+          <div class="slider-block">
+            <div class="slider-label"><span id="advLabel">Ignition advance</span><b id="advVal"></b></div>
+            <input id="advance" type="range" min="0" max="50" value="28">
+          </div>
+        </div>
+        <div class="card">
+          <h3>Geometry</h3>
+          <div class="slider-block"><div class="slider-label"><span>Bore</span><b id="boreVal"></b></div><input id="bore" type="range" step="0.5"></div>
+          <div class="slider-block"><div class="slider-label"><span>Stroke</span><b id="strokeVal"></b></div><input id="stroke" type="range" step="0.5"></div>
+          <div class="slider-block"><div class="slider-label"><span>Rod length</span><b id="rodVal"></b></div><input id="rod" type="range" step="0.5"></div>
+          <div class="slider-block"><div class="slider-label"><span>Compression ratio</span><b id="crVal"></b></div><input id="cr" type="range" min="6" max="24" step="0.1"></div>
+          <div class="derived" id="derived"></div>
+        </div>
+        <div class="card" id="timingCard">
+          <h3>Valve timing</h3>
+          <div class="slider-block"><div class="slider-label"><span>Intake opens (BTDC)</span><b id="ivoVal"></b></div><input id="ivo" type="range" min="0" max="50"></div>
+          <div class="slider-block"><div class="slider-label"><span>Intake closes (ABDC)</span><b id="ivcVal"></b></div><input id="ivc" type="range" min="10" max="80"></div>
+          <div class="slider-block"><div class="slider-label"><span>Exhaust opens (BBDC)</span><b id="evoVal"></b></div><input id="evo" type="range" min="10" max="80"></div>
+          <div class="slider-block"><div class="slider-label"><span>Exhaust closes (ATDC)</span><b id="evcVal"></b></div><input id="evc" type="range" min="0" max="50"></div>
+        </div>
+        <button id="resetBtn" class="btn wide ghost">Reset engine to factory spec</button>
+      </div>
+
+      <div class="tab-body" id="tab-parts" hidden>
+        <div class="card part-detail" id="partDetail">
+          <p class="muted">Tap or hover any component in the drawing — or pick one below — to learn what it does.</p>
+        </div>
+        <input id="partSearch" class="search" type="search" placeholder="Search components…">
+        <div id="partList"></div>
+      </div>
+
+      <div class="tab-body" id="tab-data" hidden>
+        <div class="stats big" id="dataStats"></div>
+        <div class="chart-card"><h4>P–V diagram <small>cylinder 1</small></h4><canvas id="pvChart" class="chart"></canvas>
+          <p class="hint">The area inside the loop is the work done per cycle. The thin loop at the bottom (intake/exhaust) is negative “pumping” work.</p></div>
+        <div class="chart-card"><h4>Crankshaft gas torque <small>all cylinders, one cycle</small></h4><canvas id="tqChart" class="chart"></canvas>
+          <p class="hint">More cylinders = more overlapping pulses = smoother torque. The flywheel smooths the rest.</p></div>
+        <div class="chart-card"><h4>Torque &amp; power curve <small>full throttle</small></h4><canvas id="curveChart" class="chart"></canvas></div>
+        <div class="chart-card"><h4>Timing diagram <small>cylinder 1</small></h4><canvas id="timingChart" class="chart square"></canvas></div>
+      </div>
+
+      <div class="tab-body" id="tab-learn" hidden>
+        <div id="lessonList"></div>
+        <div id="lessonView" hidden></div>
+      </div>
+
+      <div class="tab-body" id="tab-quiz" hidden>
+        <div id="quizView"></div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <noscript><p style="padding:2em">Engine Lab needs JavaScript to run the simulation.</p></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
